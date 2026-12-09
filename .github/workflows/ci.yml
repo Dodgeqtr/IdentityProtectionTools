@@ -1,13 +1,37 @@
-name: Sovereign CI Workflow
+name: PowerShell module syntax and manifest validation
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+    branches: [main]
+permissions:
+  contents: read
 jobs:
-  build-and-test:
+  validate:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - name: Verify Architecture
-      run: echo "Sovereign Repository Architecture Verified"
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell sources
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem src -Recurse -File | Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' }
+          if (-not $files) { throw 'No PowerShell module source files found' }
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error ("{0}: {1}" -f $file.Name, $_.Message) }
+              throw 'PowerShell syntax validation failed'
+            }
+          }
+      - name: Check module manifest and nested file paths
+        shell: pwsh
+        run: |
+          $manifest = 'src/modules/IdentityProtectionTools/IdentityProtectionTools.psd1'
+          $data = Import-PowerShellDataFile -Path $manifest
+          if (-not $data.RootModule -or -not (Test-Path (Join-Path (Split-Path $manifest) $data.RootModule))) { throw 'RootModule missing' }
+          foreach ($nested in $data.NestedModules) {
+            if (-not (Test-Path (Join-Path (Split-Path $manifest) $nested))) { throw "Missing nested module: $nested" }
+          }
+          if (-not $data.FunctionsToExport -or $data.FunctionsToExport.Count -lt 1) { throw 'No exported commands defined' }

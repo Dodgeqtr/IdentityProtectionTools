@@ -1,21 +1,17 @@
-# 🛡️ IdentityProtectionTools
+# IdentityProtectionTools
 
-Sample PowerShell module and scripts for managing Azure AD Identity Protection service
+PowerShell helper module for Azure AD / Microsoft Entra Identity Protection operations.
 
-## 🌟 Overview
-This repository is fully structured and integrated with the **JOJO Sovereign Nucleus** (`http://127.0.0.1:9379`) and **OmniRoute Fleet** (`http://127.0.0.1:20128`).
+## Actual contents
+- `src/modules/IdentityProtectionTools/IdentityProtectionTools.psd1`: module manifest and Microsoft Graph dependencies.
+- `src/modules/IdentityProtectionTools/IdentityProtectionTools.psm1`: script module entrypoint.
+- Three PowerShell scripts for querying risky users and confirming/dismissing user risk.
 
-## 🏢 5 Business Slots Support
-- Real Estate (`real_estate`)
-- Business Processing (`processing`)
-- Garage (`garage`)
-- Legal (`legal`)
-- Accounting (`accounting`)
+## Requirements and cautions
+This is a **PowerShell/Graph module**, not a JOJO nucleus or a deployed five-slot business application. The repository does not demonstrate a working JOJO or OmniRoute integration.
 
-## ⚙️ Setup & Execution
-```bash
-# Standard setup
-cp .env.example .env
-```
+Install compatible Microsoft Graph PowerShell dependencies, authenticate with appropriate least-privilege permissions, and validate operations in a test tenant. Confirming or dismissing identity risk changes security state; do not run either command as part of CI or without reviewing the target identity.
 
-© 2026 Sovereign Al-Wakra Fort Ecosystem.
+GitHub Actions validates PowerShell parsing, the module manifest and nested script file paths. It does **not** test authenticated Microsoft Graph operations.
+
+Never commit credentials or tenant secrets.
